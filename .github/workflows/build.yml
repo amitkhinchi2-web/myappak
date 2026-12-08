@@ -49,5 +49,4 @@ jobs:
         with:
           name: SchoolHelp-Python-APK
           path: extracted/SchoolHelp_Python_Project/bin/*.apk
-          if-no-files-fou
-          nd: error
+  
