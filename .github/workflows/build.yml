@@ -27,13 +27,14 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install fixed Android SDK packages
+      - name: Install Android SDK packages
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --sdk_root="$ANDROID_HOME" --install \
+            "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           yes | sdkmanager --licenses
           mkdir -p "$ANDROID_HOME/tools/bin"
           ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_HOME/tools/bin/sdkmanager"
-          ls "$ANDROID_HOME/build-tools/35.0.0"
+          test -f "$ANDROID_HOME/build-tools/35.0.0/aidl"
 
       - name: Install system dependencies
         run: |
@@ -56,24 +57,47 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import os
+
           p = Path("buildozer.spec")
           lines = p.read_text().splitlines()
+
           keys = {
-              "android.sdk_path": f"{__import__('os').environ['ANDROID_HOME']}",
+              "android.sdk_path": os.environ["ANDROID_HOME"],
               "android.api": "35",
+              "android.build_tools_version": "35.0.0",
               "android.skip_update": "True",
               "android.accept_sdk_license": "True",
           }
-          output = []
-          for line in lines:
-              stripped = line.strip()
-              key = stripped.split("=", 1)[0].strip() if "=" in stripped else ""
-              if key in keys:
-                  continue
-              output.append(line)
-          output.extend(f"{key} = {value}" for key, value in keys.items())
-          p.write_text("\n".join(output) + "\n")
-          print(p.read_text()[-600:])
+
+          start = next(
+              i for i, line in enumerate(lines)
+              if line.strip() == "[app]"
+          )
+
+          end = next(
+              (i for i in range(start + 1, len(lines))
+               if lines[i].strip().startswith("[")
+               and lines[i].strip().endswith("]")),
+              len(lines)
+          )
+
+          section = lines[start + 1:end]
+          section = [
+              line for line in section
+              if not any(
+                  line.strip().split("=", 1)[0].strip() == key
+                  for key in keys
+                  if "=" in line
+              )
+          ]
+
+          section.extend(f"{key} = {value}" for key, value in keys.items())
+          lines = lines[:start + 1] + section + lines[end:]
+          p.write_text("\n".join(lines) + "\n")
+
+          print("Updated [app] settings:")
+          print("\n".join(section[-5:]))
           PY
 
       - name: Build Android APK
@@ -85,4 +109,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SchoolHelp-Python-APK
-          path: extracted/SchoolHelp_Python_Project/bin/*.apk
+          path: extracted/SchoolHelp_Pyth
+          on_Project/bin/*.apk
