@@ -109,5 +109,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SchoolHelp-Python-APK
-          path: extracted/SchoolHelp_Pyth
-          on_Project/bin/*.apk
+          path: extracted/SchoolHelp_Pyth on_Project/bin/*.apk
