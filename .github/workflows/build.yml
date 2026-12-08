@@ -30,16 +30,16 @@ jobs:
           sudo apt-get install -y \
             git zip unzip build-essential autoconf libtool pkg-config \
             zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 \
-            cmake libffi-dev libssl-dev libltdl-dev python3-venv
+            cmake libffi-dev libssl-dev libltdl-dev
 
       - name: Set up Python and Cython
         run: |
-          python3 -m venv build-env
-          build-env/bin/python -m pip install --upgrade pip setuptools wheel
-          build-env/bin/python -m pip install Cython==0.29.36 buildozer
-          echo "$GITHUB_WORKSPACE/build-env/bin" >> "$GITHUB_PATH"
-          build-env/bin/python -m pip show Cython
-          build-env/bin/cython --version
+          python3 -m pip install --user --upgrade pip setuptools wheel
+          python3 -m pip install --user Cython==0.29.36 buildozer
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          python3 -m pip show Cython
+          cython --version
+          buildozer --version
 
       - name: Build Android APK
         working-directory: extracted/SchoolHelp_Python_Project
