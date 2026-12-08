@@ -32,25 +32,22 @@ jobs:
             zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 \
             cmake libffi-dev libssl-dev libltdl-dev python3-venv
 
-
-      - name: Set up Python environment
+      - name: Set up Python and Cython
         run: |
           python3 -m venv build-env
-          source build-env/bin/activate
-          pip install --upgrade pip setuptools wheel
-          pip install cython==0.29.36 buildozer
-          python -m pip show Cython
-          which cython
-
+          build-env/bin/python -m pip install --upgrade pip setuptools wheel
+          build-env/bin/python -m pip install Cython==0.29.36 buildozer
+          echo "$GITHUB_WORKSPACE/build-env/bin" >> "$GITHUB_PATH"
+          build-env/bin/python -m pip show Cython
+          build-env/bin/cython --version
 
       - name: Build Android APK
         working-directory: extracted/SchoolHelp_Python_Project
         run: |
-          $GITHUB_WORKSPACE/build-env/bin/buildozer -v android debug
+          buildozer -v android debug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: SchoolHelp-Python-APK
           path: extracted/SchoolHelp_Python_Project/bin/*.apk
-  
