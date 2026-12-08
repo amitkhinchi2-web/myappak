@@ -14,9 +14,10 @@ jobs:
 
       - name: Extract Python project ZIP
         run: |
-          unzip -o SchoolHelp_Python_Starter.zip -d extracted
+          unzip -o SchoolHelp_Python_Starter_v2.zip -d extracted
           test -f extracted/SchoolHelp_Python_Project/buildozer.spec
           test -f extracted/SchoolHelp_Python_Project/main.py
+          grep -n "android.build_tools_version" extracted/SchoolHelp_Python_Project/buildozer.spec
 
       - name: Set up Java
         uses: actions/setup-java@v4
