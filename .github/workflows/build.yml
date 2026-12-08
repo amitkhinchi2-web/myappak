@@ -17,13 +17,23 @@ jobs:
           unzip -o SchoolHelp_Python_Starter_v2.zip -d extracted
           test -f extracted/SchoolHelp_Python_Project/buildozer.spec
           test -f extracted/SchoolHelp_Python_Project/main.py
-          grep -n "android.build_tools_version" extracted/SchoolHelp_Python_Project/buildozer.spec
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install fixed Android SDK packages
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_HOME/tools/bin/sdkmanager"
+          ls "$ANDROID_HOME/build-tools/35.0.0"
 
       - name: Install system dependencies
         run: |
@@ -38,9 +48,33 @@ jobs:
           python3 -m pip install --user --upgrade pip setuptools wheel
           python3 -m pip install --user Cython==0.29.36 buildozer
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          python3 -m pip show Cython
           cython --version
           buildozer --version
+
+      - name: Configure Buildozer SDK
+        working-directory: extracted/SchoolHelp_Python_Project
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("buildozer.spec")
+          lines = p.read_text().splitlines()
+          keys = {
+              "android.sdk_path": f"{__import__('os').environ['ANDROID_HOME']}",
+              "android.api": "35",
+              "android.skip_update": "True",
+              "android.accept_sdk_license": "True",
+          }
+          output = []
+          for line in lines:
+              stripped = line.strip()
+              key = stripped.split("=", 1)[0].strip() if "=" in stripped else ""
+              if key in keys:
+                  continue
+              output.append(line)
+          output.extend(f"{key} = {value}" for key, value in keys.items())
+          p.write_text("\n".join(output) + "\n")
+          print(p.read_text()[-600:])
+          PY
 
       - name: Build Android APK
         working-directory: extracted/SchoolHelp_Python_Project
